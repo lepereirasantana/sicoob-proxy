@@ -106,6 +106,19 @@ const server = http.createServer(async (req, res) => {
     return res.end(JSON.stringify({ status: 'ok', timestamp: new Date().toISOString() }));
   }
 
+    if (req.method === 'GET' && req.url.startsWith('/egress-ip')) {
+    const found = new Set();
+    for (let i = 0; i < 6; i++) {
+      for (const u of ['https://api.ipify.org', 'https://checkip.amazonaws.com', 'https://icanhazip.com']) {
+        try {
+          const ip = (await (await fetch(u)).text()).trim().split(/\s+/)[0];
+          if (/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) { found.add(ip); break; }
+        } catch (e) {}
+      }
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ ips: [...found] }));
+  }
   if (req.method !== 'POST' || req.url !== '/sicoob') {
     res.writeHead(404, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({ error: 'Not found' }));
